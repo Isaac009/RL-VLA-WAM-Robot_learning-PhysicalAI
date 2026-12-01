@@ -1,44 +1,41 @@
 ---
 title: "Newton + π₀ Post-Mortem"
-hide:
-  - navigation
+template: newton-report.html
+description: How debugging the π₀ policy changed a 25-layout test of physics-based action selection in Project Newton.
 ---
 
-# Case Study: Debugging $\pi_0$ and Physics-Based Action Selection in Project Newton
+<header class="np-hero">
+  <div class="np-wrap np-hero-grid">
+    <div>
+      <p class="np-eyebrow">Robot learning / Case study</p>
+      <h1 id="case-study-debugging-pi_0-and-physics-based-action-selection-in-project-newton">Debugging π₀ in Project Newton<span>.</span></h1>
+      <p class="np-lead">A robot has to stack three cubes. After four pipeline fixes, its base policy succeeded on 20 of 25 layouts. Could a simulator pick a better next move?</p>
+      <div class="np-actions"><a class="np-primary" href="#experimental-results">Explore the results</a><a href="#visual-failure-analysis">Compare rollouts</a></div>
+    </div>
+    <figure class="np-rollout">
+      <video controls muted playsinline preload="none" poster="../assets/newton_pi0/tight00_nominal_c8.png" src="../assets/newton_pi0/videos/eval_nominal_pi0_unseen_tight_00.mp4" aria-label="Nominal π₀ stacking rollout, wrist and overview cameras"></video>
+      <figcaption><strong>Nominal π₀</strong><span>Wrist and overview cameras · tight layout 00</span></figcaption>
+    </figure>
+  </div>
+</header>
 
-<div class="np-hero" markdown="1">
-<div class="np-eyebrow">CASE STUDY · OPENPI π₀ × NVIDIA PROJECT NEWTON</div>
-<div class="np-title" role="heading" aria-level="1">Debugging π₀ and Test-Time Physics Selection in Project Newton</div>
-<p class="np-subtitle">An end-to-end empirical post-mortem of 3-cube stacking with Physical Intelligence's <strong>π₀ (OpenPI)</strong> VLA and <strong>SolverMuJoCo</strong>: isolating four hidden engineering bugs that lifted the base policy from <code>0/10</code> to <code>20/25 (80.0%)</code>, and documenting why 0.8 s test-time physics reranking fails to improve closed-loop execution over a healthy base VLA.</p>
+<nav class="np-chapters" aria-label="Case study sections">
+  <div class="np-wrap"><a href="#experimental-results">Results</a><a href="#visual-failure-analysis">Rollout videos</a><a href="#root-causes-verified-fixes">Verified fixes</a><a href="#upstream-context-vs-empirical-findings">Upstream context</a><a href="#lessons-learned-next-steps">Lessons</a><a href="#citation">Citation</a></div>
+</nav>
+
+## What the robot was asked to do
+
+The OpenPI π₀ vision-language-action policy uses camera images and robot state to propose a sequence of moves. The baseline executes its first proposal. The physics selector instead simulates eight candidates for 0.8 seconds in MuJoCo and chooses which one to execute. Both policies then observe the scene again.
+
 <div class="np-meta-tags">
-<span class="np-chip">Policy: π₀ LoRA (ckpt 5000, loss 0.0105)</span>
-<span class="np-chip">Simulator: Project Newton (SolverMuJoCo)</span>
-<span class="np-chip">Dataset: 156 Verified Trajectories (39k Frames)</span>
-<span class="np-chip">Evaluation: n = 25 Disjoint Layouts · K = 8</span>
-</div>
-<div class="np-actions" markdown="1">
-
-[Interactive Explorer ↗](assets/animations/newton_pi0_postmortem.html){ .np-pill-btn .np-pill-btn--primary }
-[GitHub Repo ↗](https://github.com/Isaac009/RL-VLA-WAM-Robot_learning-PhysicalAI){ .np-pill-btn target="_blank" rel="noopener" }
-<a class="np-pill-btn" href="#experimental-results">Results (n = 25) ↓</a>
-<a class="np-pill-btn" href="#visual-failure-analysis">Rollout Videos ↓</a>
-<a class="np-pill-btn" href="#citation">BibTeX ↓</a>
-
-</div>
-<div class="np-tldr">
-<span class="np-tldr-badge">TL;DR</span>
-<div class="np-tldr-row">
-<div class="np-tldr-label">Q</div>
-<div class="np-tldr-text">Does short-horizon MuJoCo test-time reranking improve a Vision-Language-Action policy once the base pipeline is properly debugged?</div>
-</div>
-<div class="np-tldr-row">
-<div class="np-tldr-label">A</div>
-<div class="np-tldr-text">Fixing closed-loop quaternion normalization (<code>12.58σ</code> shock), wrist self-occlusion (<code>~78%</code>), lagged targets, and spawn deadlocks lifts nominal <strong>π₀ (K = 1)</strong> from <code>0/10</code> to <code>20/25 (80.0%)</code>. Against this strong base VLA, 8-step physics rollouts achieve high local rank correlation (Spearman <code>ρ = 0.830–0.850</code>) yet yield no closed-loop gain (paired McNemar <code>p ≥ 0.2188</code>) and introduce tight-cluster finger grazes when over-intervening.</div>
-</div>
-</div>
+  <div><span>Policy</span><strong>π₀ LoRA</strong><small>Checkpoint 5000 · loss 0.0105</small></div>
+  <div><span>Simulator</span><strong>Project Newton</strong><small>SolverMuJoCo</small></div>
+  <div><span>Training set</span><strong>156 demonstrations</strong><small>39,000 frames</small></div>
+  <div><span>Evaluation</span><strong>25 held-out layouts</strong><small>Three-cube stacking</small></div>
 </div>
 
 <div class="np-frame-card">
+  <div class="np-diagram" role="region" aria-label="System overview diagram" tabindex="0">
   <svg viewBox="0 0 960 300" width="100%" role="img" aria-label="Pipeline diagram mapping the seven diagnosed issues across observation, π₀ inference, physics vs. geometric selection, and simulation backend">
     <rect x="0" y="0" width="960" height="300" rx="12" fill="#f8fafc"/>
     <defs>
@@ -106,6 +103,7 @@ hide:
     <text x="859" y="191" text-anchor="middle" font-size="9.8" fill="#64748b">~14 overrides/ep risk</text>
     <text x="859" y="207" text-anchor="middle" font-size="9.8" fill="#b91c1c">tight-cluster grazes</text>
   </svg>
+  </div>
   <p class="np-caption">
     <strong>System Overview &amp; Bug Attribution.</strong> Isolating bugs #1–#4 lifted base nominal π₀ from <code>0/10</code> to <code>20/25</code>. Fixing twin determinism (#5), gate calibration (#6), and fidelity scaling (#7) gave strong local chunk ranking (<code>ρ = 0.850</code>), but closed-loop reranking still could not surpass the repaired base policy.
   </p>
@@ -117,7 +115,7 @@ hide:
     <div class="np-kpi-lbl"><strong>80.0%</strong> nominal π₀ 3-stack rate (95% CI: 59.3–93.2%) after base fixes</div>
   </div>
   <div class="np-kpi">
-    <div class="np-kpi-num np-kpi-num--accent">12.58σ Shock</div>
+    <div class="np-kpi-num np-kpi-num--accent">12.58σ</div>
     <div class="np-kpi-lbl">Silent closed-loop OOD explosion from <code>state.std[4] == 0.0</code></div>
   </div>
   <div class="np-kpi">
@@ -156,19 +154,20 @@ hide:
 
 Benchmark results below are evaluated across **`n = 25` strictly disjoint unseen layouts** (`fixed_5` + `indist_10` + `tight_10`) using `pi0_newton_stack_v2` (`ckpt 5000`, `K = 8` matched candidate budget, CPU MuJoCo determinism).
 
-<div id="experimental-results" class="np-card">
-  <div class="np-card-label">Interactive Benchmark Explorer · n = 25 Unseen Layouts</div>
+<div class="np-card">
+  <div class="np-card-label">Benchmark explorer · 25 held-out layouts</div>
+  <p><a href="../assets/animations/newton_pi0_postmortem.html">Open the standalone explorer</a> for the interactive table and ranking plots.</p>
   <div class="np-controls">
-    <div class="np-btn-group" aria-label="Regime filter">
-      <button type="button" class="np-btn is-active" data-np-group="all">All 11 Methods</button>
-      <button type="button" class="np-btn" data-np-group="matched">Matched (Regimes 1 &amp; 2)</button>
-      <button type="button" class="np-btn" data-np-group="mismatch">Mismatched (Regime 3)</button>
+    <div class="np-btn-group" role="group" aria-label="Regime filter">
+      <button type="button" class="np-btn is-active" aria-pressed="true" data-np-group="all">All 11 Methods</button>
+      <button type="button" class="np-btn" aria-pressed="false" data-np-group="matched">Matched (Regimes 1 &amp; 2)</button>
+      <button type="button" class="np-btn" aria-pressed="false" data-np-group="mismatch">Mismatched (Regime 3)</button>
     </div>
-    <div class="np-btn-group" aria-label="Split filter">
-      <button type="button" class="np-btn is-active" data-np-split="overall">Overall (n=25)</button>
-      <button type="button" class="np-btn" data-np-split="fixed">Fixed (n=5)</button>
-      <button type="button" class="np-btn" data-np-split="indist">In-Dist (n=10)</button>
-      <button type="button" class="np-btn" data-np-split="tight">Tight Cluster (n=10)</button>
+    <div class="np-btn-group" role="group" aria-label="Split filter">
+      <button type="button" class="np-btn is-active" aria-pressed="true" data-np-split="overall">Overall (n=25)</button>
+      <button type="button" class="np-btn" aria-pressed="false" data-np-split="fixed">Fixed (n=5)</button>
+      <button type="button" class="np-btn" aria-pressed="false" data-np-split="indist">In-Dist (n=10)</button>
+      <button type="button" class="np-btn" aria-pressed="false" data-np-split="tight">Tight Cluster (n=10)</button>
     </div>
   </div>
   <div id="np-bar-chart" style="margin:0.75rem 0 0.25rem;"></div>
@@ -261,29 +260,29 @@ In `unseen_tight_00`, both `nominal_pi0` and `anchored_phys_est` achieve clean `
   </div>
 </div>
 
-<div id="visual-failure-analysis" class="np-card" style="margin-top:1.25rem;">
+<div class="np-card" style="margin-top:1.25rem;">
   <div class="np-card-label">Interactive Rollout Video Comparator (13 Recorded Evaluations)</div>
   <div class="np-controls" style="margin-top:0.4rem;">
-    <div class="np-btn-group" aria-label="Layout selector">
-      <button type="button" class="np-btn is-active" data-np-ep="unseen_tight_00">unseen_tight_00 (Regression Case)</button>
-      <button type="button" class="np-btn" data-np-ep="fixed_mm_ep0">fixed_mm_ep0 (Matched Baseline)</button>
-      <button type="button" class="np-btn" data-np-ep="calib_00">calib_00 (Holdout Split)</button>
+    <div class="np-btn-group" role="group" aria-label="Layout selector">
+      <button type="button" class="np-btn is-active" aria-pressed="true" data-np-ep="unseen_tight_00">unseen_tight_00 (Regression Case)</button>
+      <button type="button" class="np-btn" aria-pressed="false" data-np-ep="fixed_mm_ep0">fixed_mm_ep0 (Matched Baseline)</button>
+      <button type="button" class="np-btn" aria-pressed="false" data-np-ep="calib_00">calib_00 (Holdout Split)</button>
     </div>
     <button type="button" class="np-btn" id="np-sync-play">Play / Sync Both</button>
   </div>
   <div class="np-two-col" style="margin-bottom:0.25rem;">
     <div class="np-frame-card" style="margin:0;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.55rem;">
-        <label for="np-vid-left-sel" style="font-size:0.78rem;font-weight:700;">Left Policy:</label>
-        <select id="np-vid-left-sel" class="np-btn" style="border-radius:8px;max-width:250px;"></select>
+      <div class="np-media-choice">
+        <label for="np-vid-left-sel">Left Policy:</label>
+        <select id="np-vid-left-sel" class="np-btn"></select>
       </div>
       <video id="np-vid-left" controls muted playsinline preload="metadata" src="../assets/newton_pi0/videos/eval_nominal_pi0_unseen_tight_00.mp4"></video>
       <p class="np-caption" id="np-vid-left-cap"><code>nominal_pi0</code> on <code>unseen_tight_00</code> (S3=True, Base=0.0 mm).</p>
     </div>
     <div class="np-frame-card" style="margin:0;">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;margin-bottom:0.55rem;">
-        <label for="np-vid-right-sel" style="font-size:0.78rem;font-weight:700;">Right Policy:</label>
-        <select id="np-vid-right-sel" class="np-btn" style="border-radius:8px;max-width:250px;"></select>
+      <div class="np-media-choice">
+        <label for="np-vid-right-sel">Right Policy:</label>
+        <select id="np-vid-right-sel" class="np-btn"></select>
       </div>
       <video id="np-vid-right" controls muted playsinline preload="metadata" src="../assets/newton_pi0/videos/eval_anchored_phys_est_unseen_tight_00.mp4"></video>
       <p class="np-caption" id="np-vid-right-cap"><code>anchored_phys_est</code> on <code>unseen_tight_00</code> (S3=False, Base=0.0 mm).</p>
@@ -411,7 +410,7 @@ Below is the dual-camera observability repair alongside all seven engineering ro
 
 ## Lessons Learned & Next Steps
 
-<div class="np-two-col" style="grid-template-columns:repeat(auto-fit,minmax(240px,1fr));">
+<div class="np-two-col np-lessons">
   <div class="np-card">
     <div class="np-card-label">Takeaway 01</div>
     <h3>Fix Base Observability &amp; Normalization First</h3>
@@ -482,16 +481,18 @@ For the underlying evaluation methodology and baseline comparison checklist used
   }
   document.querySelectorAll("[data-np-group]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.querySelectorAll("[data-np-group]").forEach(function (b) { b.classList.remove("is-active"); });
+      document.querySelectorAll("[data-np-group]").forEach(function (b) { b.classList.remove("is-active"); b.setAttribute("aria-pressed", "false"); });
       btn.classList.add("is-active");
+      btn.setAttribute("aria-pressed", "true");
       curGroup = btn.getAttribute("data-np-group");
       renderChart();
     });
   });
   document.querySelectorAll("[data-np-split]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.querySelectorAll("[data-np-split]").forEach(function (b) { b.classList.remove("is-active"); });
+      document.querySelectorAll("[data-np-split]").forEach(function (b) { b.classList.remove("is-active"); b.setAttribute("aria-pressed", "false"); });
       btn.classList.add("is-active");
+      btn.setAttribute("aria-pressed", "true");
       curSplit = btn.getAttribute("data-np-split");
       renderChart();
     });
@@ -553,8 +554,9 @@ For the underlying evaluation methodology and baseline comparison checklist used
   }
   document.querySelectorAll("[data-np-ep]").forEach(function (btn) {
     btn.addEventListener("click", function () {
-      document.querySelectorAll("[data-np-ep]").forEach(function (b) { b.classList.remove("is-active"); });
+      document.querySelectorAll("[data-np-ep]").forEach(function (b) { b.classList.remove("is-active"); b.setAttribute("aria-pressed", "false"); });
       btn.classList.add("is-active");
+      btn.setAttribute("aria-pressed", "true");
       curEp = btn.getAttribute("data-np-ep");
       syncVideoSelects();
     });

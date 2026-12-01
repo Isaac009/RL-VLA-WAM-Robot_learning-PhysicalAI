@@ -6,6 +6,7 @@ repo_name: Isaac009/RL-VLA-WAM-Robot_learning-PhysicalAI
 
 theme:
   name: material
+  custom_dir: overrides
   features:
     - navigation.tabs
     - navigation.sections
@@ -60,9 +61,6 @@ markdown_extensions:
   - pymdownx.superfences
   - pymdownx.tasklist:
       custom_checkbox: true
-
-extra_css:
-  - stylesheets/postmortem.css
 
 extra_javascript:
   - javascripts/mathjax.js

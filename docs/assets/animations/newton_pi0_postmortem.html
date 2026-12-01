@@ -4,225 +4,60 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>π₀ + Project Newton: Issues, Fixes &amp; Empirical Results</title>
-  <style>
-    :root {
-      --bg: #ffffff;
-      --soft: #f8fafc;
-      --warm: #fffaf5;
-      --ink: #171717;
-      --muted: #52525b;
-      --border: rgba(15, 23, 42, 0.11);
-      --accent: #d9480f;
-      --accent-soft: rgba(217, 72, 15, 0.09);
-      --accent-border: rgba(217, 72, 15, 0.25);
-      --blue: #1d4ed8;
-      --blue-soft: #eff6ff;
-      --ok: #047857;
-      --ok-soft: #ecfdf5;
-      --bad: #b91c1c;
-      --shadow: 0 10px 30px rgba(15, 23, 42, 0.06);
-      --shadow-sm: 0 4px 14px rgba(15, 23, 42, 0.04);
-      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
-    }
-    * { box-sizing: border-box; }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { transition: none !important; animation: none !important; }
-    }
-    body {
-      margin: 0;
-      font-family: var(--sans);
-      color: var(--ink);
-      background: var(--bg);
-      line-height: 1.65;
-    }
-    .topbar {
-      border-bottom: 1px solid var(--border);
-      background: #ffffff;
-      position: sticky;
-      top: 0;
-      z-index: 20;
-    }
-    .topbar-inner {
-      max-width: 1040px;
-      margin: 0 auto;
-      padding: 0.7rem 1.25rem;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 1rem;
-      font-size: 0.85rem;
-    }
-    .topbar a {
-      text-decoration: none;
-      color: var(--ink);
-      font-weight: 600;
-    }
-    .topbar a:hover { color: var(--accent); }
-    .container { max-width: 1040px; margin: 0 auto; padding: 0 1.25rem; }
-    header.hero {
-      padding: 2.5rem 0 1.5rem;
-      text-align: center;
-    }
-    .eyebrow {
-      display: inline-block;
-      padding: 0.24rem 0.75rem;
-      border-radius: 999px;
-      font-size: 0.72rem;
-      font-weight: 800;
-      letter-spacing: 0.11em;
-      background: var(--accent-soft);
-      color: var(--accent);
-      border: 1px solid var(--accent-border);
-      margin-bottom: 0.85rem;
-    }
-    .hero h1 {
-      margin: 0 auto 0.75rem;
-      max-width: 860px;
-      font-size: clamp(1.75rem, 3.3vw, 2.6rem);
-      line-height: 1.12;
-      letter-spacing: -0.03em;
-    }
-    .hero p.subtitle {
-      margin: 0 auto 1.4rem;
-      color: var(--muted);
-      max-width: 780px;
-      font-size: 0.98rem;
-    }
-    .tldr {
-      max-width: 880px;
-      margin: 0 auto 1.5rem;
-      text-align: left;
-      background: var(--warm);
-      border: 1px solid var(--accent-border);
-      border-radius: 16px;
-      padding: 1.05rem 1.25rem;
-      box-shadow: var(--shadow-sm);
-      font-size: 0.92rem;
-    }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 0.9rem;
-      text-align: left;
-      margin-top: 1.25rem;
-    }
-    .kpi {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 0.95rem 1.1rem;
-      box-shadow: var(--shadow-sm);
-    }
-    .kpi .num { font-size: 1.38rem; font-weight: 800; letter-spacing: -0.02em; }
-    .kpi .lbl { font-size: 0.79rem; color: var(--muted); margin-top: 0.2rem; }
-    main { padding: 1.25rem 0 3.5rem; }
-    section { margin-bottom: 2.5rem; }
-    h2 { font-size: 1.35rem; margin: 0 0 0.85rem; letter-spacing: -0.02em; }
-    .card {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 18px;
-      padding: 1.25rem 1.35rem;
-      box-shadow: var(--shadow);
-      margin-bottom: 1.15rem;
-    }
-    .controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.65rem; margin-bottom: 1rem; }
-    .filter-bar { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-    .btn {
-      border: 1px solid var(--border);
-      background: var(--bg);
-      color: var(--ink);
-      padding: 0.42rem 0.86rem;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-    .btn:hover { border-color: var(--accent); }
-    .btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
-    .bar-row {
-      display: grid;
-      grid-template-columns: 275px 1fr 125px;
-      align-items: center;
-      gap: 0.75rem;
-      margin: 0.48rem 0;
-      font-size: 0.84rem;
-    }
-    .bar-row code, td:first-child code { white-space: nowrap; }
-    .bar-track { height: 14px; background: var(--soft); border: 1px solid var(--border); border-radius: 999px; overflow: hidden; }
-    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.2s ease; }
-    .two-col { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem; }
-    .obs-grid { display: grid; grid-template-columns: 1.9fr 1fr; gap: 1rem; align-items: start; }
-    @media (max-width: 760px) { .obs-grid { grid-template-columns: 1fr; } }
-    .media-box { background: var(--bg); border: 1px solid var(--border); border-radius: 16px; padding: 0.9rem; box-shadow: var(--shadow-sm); }
-    .media-box img, .media-box video { width: 100%; border-radius: 10px; border: 1px solid var(--border); display: block; background: #0f172a; }
-    .caption { font-size: 0.84rem; color: var(--muted); margin-top: 0.55rem; }
-    code { font-family: var(--mono); font-size: 0.85em; background: var(--soft); padding: 0.1rem 0.34rem; border-radius: 4px; }
-    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 16px; box-shadow: var(--shadow-sm); }
-    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; background: var(--bg); }
-    th, td { padding: 0.58rem 0.72rem; border-bottom: 1px solid var(--border); text-align: left; }
-    th { background: var(--soft); font-weight: 700; white-space: nowrap; }
-    tr:last-child td { border-bottom: none; }
-    tr.is-best { background: var(--ok-soft); }
-    select.btn { border-radius: 10px; }
-    @media (max-width: 680px) { .bar-row { grid-template-columns: 1fr; gap: 0.25rem; } }
-  </style>
+  <link rel="icon" href="../newton_pi0/field-guide.svg">
+  <link rel="stylesheet" href="../../stylesheets/postmortem.css">
 </head>
-<body>
-  <nav class="topbar">
-    <div class="topbar-inner">
-      <a href="../../newton-pi0-postmortem/">← Back to Case Study</a>
-      <div>
-        <a href="../../" style="margin-right:1rem;">Course Home</a>
-        <a href="https://github.com/Isaac009/RL-VLA-WAM-Robot_learning-PhysicalAI" target="_blank" rel="noopener">GitHub Repo ↗</a>
-      </div>
+<body class="np-explorer">
+  <a class="np-skip" href="#benchmark">Skip to benchmark</a>
+  <header class="np-masthead">
+    <div class="np-wrap np-mast-inner">
+      <a class="np-brand" href="https://isaac009.github.io/guides/"><img src="../newton_pi0/field-guide.svg" width="30" height="30" alt="">Robotics Field Guide</a>
+      <nav aria-label="Main navigation"><a href="../../newton-pi0-postmortem/">Case study</a><a href="../../">Robot learning course</a><a href="https://isaac009.github.io/">Portfolio</a></nav>
     </div>
-  </nav>
+  </header>
 
-  <header class="hero">
-    <div class="container">
-      <div class="eyebrow">INTERACTIVE RESEARCH EXPLORER · π₀ × PROJECT NEWTON</div>
-      <h1>Empirical Benchmark &amp; Failure Explorer</h1>
-      <p class="subtitle">
-        Inspect <strong>n = 25</strong> disjoint unseen evaluation episodes (<code>fixed_5 + indist_10 + tight_10</code>), compare local rank correlation against closed-loop success, and scrub side-by-side policy rollouts.
-      </p>
-      <div class="tldr">
-        <strong>TL;DR:</strong> Fixing zero-std quaternion shock (<code>12.58σ</code>), wrist self-occlusion (<code>~78%</code>), target lag, and DataLoader hangs lifted nominal π₀ from <code>0/10</code> to <code>20/25 (80.0%)</code>. Short-horizon physics rollouts rank candidates accurately (<code>ρ = 0.850</code>), yet do not improve closed-loop outcomes (<code>p ≥ 0.2188</code>).
+  <header class="np-hero">
+    <div class="np-wrap np-hero-grid">
+      <div>
+        <p class="np-eyebrow">Project Newton / Interactive explorer</p>
+        <h1>Compare the rollouts<span>.</span></h1>
+        <p class="np-lead">Compare 11 methods on 25 held-out layouts. Filter the stacking results, then watch the same starting scene under two different policies.</p>
+        <div class="np-actions"><a class="np-primary" href="#benchmark">Filter the results</a><a href="#rollouts">Watch the rollouts</a></div>
       </div>
-      <div class="kpi-grid">
-        <div class="kpi"><div class="num" style="color:var(--ok);">20/25 (80.0%)</div><div class="lbl">Nominal π₀ matched 3-stack rate (95% CI 59.3–93.2%)</div></div>
-        <div class="kpi"><div class="num" style="color:var(--blue);">0.850 vs. 0.411</div><div class="lbl">Physics vs. Geometric Spearman rank correlation</div></div>
-        <div class="kpi"><div class="num" style="color:var(--accent);">p ≥ 0.2188</div><div class="lbl">All paired McNemar tests (no end-to-end gain)</div></div>
-        <div class="kpi"><div class="num">δ = 0.0701</div><div class="lbl">Regime-3 calibrated abstention threshold (calib_5)</div></div>
+      <div class="np-kpi-grid">
+        <div class="np-kpi"><div class="np-kpi-num" style="color:var(--ok);">20/25 (80.0%)</div><div class="np-kpi-lbl">Nominal π₀ matched 3-stack rate (95% CI 59.3–93.2%)</div></div>
+        <div class="np-kpi"><div class="np-kpi-num" style="color:var(--blue);">0.850 vs. 0.411</div><div class="np-kpi-lbl">Physics vs. Geometric Spearman rank correlation</div></div>
+        <div class="np-kpi"><div class="np-kpi-num" style="color:var(--accent);">p ≥ 0.2188</div><div class="np-kpi-lbl">All paired McNemar tests (no end-to-end gain)</div></div>
+        <div class="np-kpi"><div class="np-kpi-num">δ = 0.0701</div><div class="np-kpi-lbl">Regime-3 calibrated abstention threshold (calib_5)</div></div>
       </div>
     </div>
   </header>
 
-  <main class="container">
+  <main class="np-explorer-main">
     <section>
-      <h2>1. Filterable Benchmark Explorer (ckpt 5000, K = 8)</h2>
-      <div class="card">
-        <div class="controls">
-          <div class="filter-bar">
-            <button class="btn active" data-filter="all">All 11 Methods</button>
-            <button class="btn" data-filter="matched">Matched (Regimes 1 &amp; 2)</button>
-            <button class="btn" data-filter="mismatch">Mismatched (Regime 3)</button>
+      <h2 id="benchmark">Benchmark results</h2>
+      <p>Checkpoint 5000. The nominal policy uses one proposal, while the selectors compare eight. Choose a regime and layout split to see the number of completed stacks.</p>
+      <div class="np-card">
+        <div class="np-controls">
+          <div class="np-btn-group">
+            <button class="np-btn is-active" aria-pressed="true" data-filter="all">All 11 Methods</button>
+            <button class="np-btn" aria-pressed="false" data-filter="matched">Matched (Regimes 1 &amp; 2)</button>
+            <button class="np-btn" aria-pressed="false" data-filter="mismatch">Mismatched (Regime 3)</button>
           </div>
-          <div class="filter-bar">
-            <button class="btn active" data-split="overall">Overall (n=25)</button>
-            <button class="btn" data-split="fixed">Fixed (n=5)</button>
-            <button class="btn" data-split="indist">In-Dist (n=10)</button>
-            <button class="btn" data-split="tight">Tight Cluster (n=10)</button>
+          <div class="np-btn-group">
+            <button class="np-btn is-active" aria-pressed="true" data-split="overall">Overall (n=25)</button>
+            <button class="np-btn" aria-pressed="false" data-split="fixed">Fixed (n=5)</button>
+            <button class="np-btn" aria-pressed="false" data-split="indist">In-Dist (n=10)</button>
+            <button class="np-btn" aria-pressed="false" data-split="tight">Tight Cluster (n=10)</button>
           </div>
         </div>
         <div id="bar-chart"></div>
       </div>
-      <div class="table-wrap">
-        <table>
+      <div class="np-table-wrap">
+        <table class="np-table np-table--bench">
           <thead>
             <tr>
-              <th>Method</th><th>Regime</th><th>2-Stack</th><th>3-Stack (95% CI)</th><th>Base Disturb</th><th>Int / Abs</th><th>Lat (ms)</th><th>Spearman (G / P)</th>
+              <th>Method</th><th>Regime</th><th>2-Stack</th><th>3-Stack (selected split)</th><th>Overall 95% CI</th><th>Base Disturb</th><th>Int / Abs</th><th>Lat (ms)</th><th>Spearman (G / P)</th>
             </tr>
           </thead>
           <tbody id="tbl-body"></tbody>
@@ -231,9 +66,9 @@
     </section>
 
     <section>
-      <h2>2. Local Rank Correlation (ρ) vs. Closed-Loop Success</h2>
-      <div class="two-col">
-        <div class="card" style="margin:0;">
+      <h2>Local ranking and closed-loop success</h2>
+      <div class="np-two-col">
+        <div class="np-card" style="margin:0;">
           <strong style="font-size:0.9rem;">Decoupling Between 8-Step ρ and Full-Episode S3 Rate</strong>
           <svg viewBox="0 0 500 245" width="100%" style="margin-top:0.6rem;" role="img" aria-label="Spearman correlation versus 3-stack success rate">
             <rect x="0" y="0" width="500" height="245" rx="10" fill="#f8fafc"/>
@@ -267,9 +102,9 @@
             <circle cx="401" cy="109" r="6" fill="#0284c7"/>
             <text x="391" y="114" text-anchor="end" font-size="9.5" fill="#0369a1">flow_phys (0.850, 72%)</text>
           </svg>
-          <p class="caption">Audited physics selectors cluster on the right (<code>ρ = 0.718–0.850</code>), yet frequent shaping overrides hold closed-loop stacking at or below the 80% nominal baseline.</p>
+          <p class="np-caption">Audited physics selectors cluster on the right (<code>ρ = 0.718–0.850</code>), yet frequent shaping overrides hold closed-loop stacking at or below the 80% nominal baseline.</p>
         </div>
-        <div class="card" style="margin:0;">
+        <div class="np-card" style="margin:0;">
           <strong style="font-size:0.9rem;">Base Policy Checkpoint Probe (probe_checkpoints_v3.json)</strong>
           <svg viewBox="0 0 460 220" width="100%" style="margin-top:0.6rem;" role="img" aria-label="Training checkpoint probe progression">
             <rect x="0" y="0" width="460" height="220" rx="10" fill="#f8fafc"/>
@@ -285,53 +120,55 @@
             <rect x="290" y="105" width="42" height="75" rx="5" fill="#3b82f6"/><text x="311" y="98" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">3/6</text><text x="311" y="198" text-anchor="middle" font-size="10" fill="#475569">ckpt 4k</text>
             <rect x="364" y="80" width="42" height="100" rx="5" fill="#047857"/><text x="385" y="73" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">4/6</text><text x="385" y="198" text-anchor="middle" font-size="10" font-weight="700" fill="#047857">ckpt 5k</text>
           </svg>
-          <p class="caption">Probe S3 across <code>1 train + 5 calib_5</code> layouts; base disturbance fell from <code>35.3 mm</code> (2k) to <code>9.8 mm</code> (5k), reaching <code>20/25</code> on the full held-out set.</p>
+          <p class="np-caption">Probe S3 across <code>1 train + 5 calib_5</code> layouts; base disturbance fell from <code>35.3 mm</code> (2k) to <code>9.8 mm</code> (5k), reaching <code>20/25</code> on the full held-out set.</p>
         </div>
       </div>
     </section>
 
     <section>
-      <h2>3. Visual Observability &amp; Interactive Video Comparator</h2>
-      <div class="obs-grid" style="margin-bottom: 1rem;">
-        <div class="media-box">
+      <h2 id="rollouts">Compare the camera views and rollouts</h2>
+      <div class="np-obs-grid" style="margin-bottom: 1rem;">
+        <div class="np-frame-card">
           <img src="../newton_pi0/ep0_wrist_mosaic.png" alt="Wrist-camera occlusion mosaic" />
-          <div class="caption"><strong>Wrist-only occlusion:</strong> Held Red/Green cubes cover ~78% of wrist pixels, blinding stateless π₀ to remaining tabletop blocks.</div>
+          <div class="np-caption"><strong>Wrist-only occlusion:</strong> Held Red/Green cubes cover ~78% of wrist pixels, blinding stateless π₀ to remaining tabletop blocks.</div>
         </div>
-        <div class="media-box">
+        <div class="np-frame-card">
           <img src="../newton_pi0/ep0_overview_check.png" alt="Overview camera view" />
-          <div class="caption"><strong>Dual-camera fix:</strong> Wiring <code>overview_image → base_0_rgb</code> gives all policies identical workspace visibility.</div>
+          <div class="np-caption"><strong>Dual-camera fix:</strong> Wiring <code>overview_image → base_0_rgb</code> gives all policies identical workspace visibility.</div>
         </div>
       </div>
-      <div class="card">
-        <div class="controls">
-          <div class="filter-bar">
-            <button class="btn active" data-ep="unseen_tight_00">unseen_tight_00</button>
-            <button class="btn" data-ep="fixed_mm_ep0">fixed_mm_ep0</button>
-            <button class="btn" data-ep="calib_00">calib_00</button>
+      <div class="np-card">
+        <div class="np-controls">
+          <div class="np-btn-group">
+            <button class="np-btn is-active" aria-pressed="true" data-ep="unseen_tight_00">unseen_tight_00</button>
+            <button class="np-btn" aria-pressed="false" data-ep="fixed_mm_ep0">fixed_mm_ep0</button>
+            <button class="np-btn" aria-pressed="false" data-ep="calib_00">calib_00</button>
           </div>
-          <button class="btn" id="sync-play">Play / Sync Both</button>
+          <button class="np-btn" id="sync-play">Play / Sync Both</button>
         </div>
-        <div class="two-col">
-          <div class="media-box" style="box-shadow:none;">
-            <div style="margin-bottom:0.45rem;display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:0.82rem;">Left Policy</strong>
-              <select id="vid-l-sel" class="btn"></select>
+        <div class="np-two-col">
+          <div class="np-frame-card">
+            <div class="np-media-choice">
+              <label for="vid-l-sel">Left policy</label>
+              <select id="vid-l-sel" class="np-btn"></select>
             </div>
             <video id="vid-l" controls muted playsinline preload="metadata" src="../newton_pi0/videos/eval_nominal_pi0_unseen_tight_00.mp4"></video>
-            <div class="caption" id="cap-l"></div>
+            <div class="np-caption" id="cap-l"></div>
           </div>
-          <div class="media-box" style="box-shadow:none;">
-            <div style="margin-bottom:0.45rem;display:flex;justify-content:space-between;align-items:center;">
-              <strong style="font-size:0.82rem;">Right Policy</strong>
-              <select id="vid-r-sel" class="btn"></select>
+          <div class="np-frame-card">
+            <div class="np-media-choice">
+              <label for="vid-r-sel">Right policy</label>
+              <select id="vid-r-sel" class="np-btn"></select>
             </div>
             <video id="vid-r" controls muted playsinline preload="metadata" src="../newton_pi0/videos/eval_anchored_phys_est_unseen_tight_00.mp4"></video>
-            <div class="caption" id="cap-r"></div>
+            <div class="np-caption" id="cap-r"></div>
           </div>
         </div>
       </div>
     </section>
   </main>
+
+  <footer class="np-footer"><div class="np-wrap"><a href="../../newton-pi0-postmortem/">Back to the case study</a><a href="https://github.com/Isaac009/RL-VLA-WAM-Robot_learning-PhysicalAI">Course repository</a></div></footer>
 
   <script>
     const DATA = [
@@ -357,24 +194,24 @@
         const [k, n] = d[curSplit];
         const pct = (100 * k / n).toFixed(1);
         const r = document.createElement("div");
-        r.className = "bar-row";
-        r.innerHTML = `<div><code>${d.name}</code></div><div class="bar-track"><div class="bar-fill" style="width:${pct}%;background:${d.color};"></div></div><div><strong>${k}/${n} (${pct}%)</strong></div>`;
+        r.className = "np-bar-row";
+        r.innerHTML = `<div><code>${d.name}</code></div><div class="np-bar-track"><div class="np-bar-fill" style="width:${pct}%;background:${d.color};"></div></div><div><strong>${k}/${n} (${pct}%)</strong></div>`;
         chart.appendChild(r);
         const tr = document.createElement("tr");
         if (d.best) tr.className = "is-best";
-        tr.innerHTML = `<td><code>${d.name}</code></td><td>${d.regime}</td><td>${d.s2}</td><td><strong>${k}/${n} (${pct}%)</strong> [${d.ci}%]</td><td>${d.base}</td><td>${d.ia}</td><td>${d.lat}</td><td>${d.sp}</td>`;
+        tr.innerHTML = `<td><code>${d.name}</code></td><td>${d.regime}</td><td>${d.s2}</td><td><strong>${k}/${n} (${pct}%)</strong></td><td>${d.ci}%</td><td>${d.base}</td><td>${d.ia}</td><td>${d.lat}</td><td>${d.sp}</td>`;
         tbody.appendChild(tr);
       });
     }
     document.querySelectorAll("[data-filter]").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll("[data-filter]").forEach(x => x.classList.remove("active"));
-      b.classList.add("active");
+      document.querySelectorAll("[data-filter]").forEach(x => { x.classList.remove("is-active"); x.setAttribute("aria-pressed", "false"); });
+      b.classList.add("is-active"); b.setAttribute("aria-pressed", "true");
       curGroup = b.dataset.filter;
       render();
     }));
     document.querySelectorAll("[data-split]").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll("[data-split]").forEach(x => x.classList.remove("active"));
-      b.classList.add("active");
+      document.querySelectorAll("[data-split]").forEach(x => { x.classList.remove("is-active"); x.setAttribute("aria-pressed", "false"); });
+      b.classList.add("is-active"); b.setAttribute("aria-pressed", "true");
       curSplit = b.dataset.split;
       render();
     }));
@@ -420,8 +257,8 @@
       vR.src = vBase + r.f; cR.innerHTML = `<code>${curEp}</code> · <code>${r.k}</code> — ${r.desc}`;
     }
     document.querySelectorAll("[data-ep]").forEach(b => b.addEventListener("click", () => {
-      document.querySelectorAll("[data-ep]").forEach(x => x.classList.remove("active"));
-      b.classList.add("active"); curEp = b.dataset.ep; refreshSelects();
+      document.querySelectorAll("[data-ep]").forEach(x => { x.classList.remove("is-active"); x.setAttribute("aria-pressed", "false"); });
+      b.classList.add("is-active"); b.setAttribute("aria-pressed", "true"); curEp = b.dataset.ep; refreshSelects();
     }));
     sL.addEventListener("change", applyVid); sR.addEventListener("change", applyVid);
     document.getElementById("sync-play").addEventListener("click", () => {

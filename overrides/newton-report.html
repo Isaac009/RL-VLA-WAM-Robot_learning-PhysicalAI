@@ -1,0 +1,45 @@
+{% extends "main.html" %}
+
+{% block fonts %}{% endblock %}
+{% block extrahead %}
+  {{ super() }}
+  <link rel="stylesheet" href="{{ 'stylesheets/postmortem.css' | url }}">
+{% endblock %}
+
+{% block header %}
+<header class="np-masthead md-header" data-md-component="header">
+  <div class="np-wrap np-mast-inner">
+    <a class="np-brand" href="https://isaac009.github.io/guides/">
+      <img src="{{ 'assets/newton_pi0/field-guide.svg' | url }}" width="30" height="30" alt="">
+      Robotics Field Guide
+    </a>
+    <nav aria-label="Main navigation">
+      <a href="{{ nav.homepage.url | url }}">Robot learning course</a>
+      <a href="{{ 'assets/animations/newton_pi0_postmortem.html' | url }}">Explorer</a>
+      <a href="https://isaac009.github.io/">Portfolio</a>
+    </nav>
+    {% if 'material/search' in config.plugins %}
+      <label class="md-header__button md-icon" for="__search" aria-label="Search the course">
+        {% include ".icons/material/magnify.svg" %}
+      </label>
+      {% include "partials/search.html" %}
+    {% endif %}
+  </div>
+</header>
+{% endblock %}
+
+{% block tabs %}{% endblock %}
+{% block site_nav %}{% endblock %}
+{% block container %}
+  <article class="np-report md-content" data-md-component="content">{{ page.content }}</article>
+{% endblock %}
+
+{% block footer %}
+<footer class="np-footer">
+  <div class="np-wrap">
+    <a href="https://isaac009.github.io/guides/">Robotics Field Guide</a>
+    <a href="{{ config.repo_url }}">Course repository</a>
+    <a href="#case-study-debugging-pi_0-and-physics-based-action-selection-in-project-newton">Back to top</a>
+  </div>
+</footer>
+{% endblock %}
