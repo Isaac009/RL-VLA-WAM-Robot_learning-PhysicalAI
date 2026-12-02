@@ -329,7 +329,7 @@ Below is the dual-camera observability repair alongside all seven engineering ro
     <h3 id="action-labels">PD Tracking Lag &amp; <code>0.026 m</code> Gripper Cliff</h3>
     <p class="np-kv"><strong>Symptom:</strong> The initial 18-episode dataset logged achieved states <code>states[t+1]</code> (<code>g = 0.021 m</code>), sitting adjacent to <code>agent.py</code>'s <code>&lt; 0.026 m</code> pinch cliff and lacking off-center recovery trajectories.</p>
     <p class="np-kv"><strong>Fix:</strong> Generated <strong>156 verified <code>S3=True, base_disturb &lt; 4.0 mm</code> episodes</strong> (<code>39,000</code> frames at 10 Hz, strictly disjoint from <code>calib_5 + fixed_5 + indist_10 + tight_10</code>) logging smooth commands (<code>0.000 / 0.040</code>), tight clusters (<code>7.2–9.2 cm</code>), and off-axis funneling paths.</p>
-    <p class="np-kv">Which value should a policy imitate? Work through one expert command and one policy update in the <a href="https://isaac009.github.io/guides/model.html#frozen-features">field guide lesson on behavior cloning with frozen features</a>. The lesson uses a small driving policy to explain the training signal. This stacking study evaluated LoRA-adapted π₀.</p>
+    <p class="np-kv">Which value should a policy imitate? Trace the training target for one dashcam frame and one robot grasp in the <a href="https://isaac009.github.io/guides/model.html#policy-comparison">side-by-side driving and Newton π₀ diagram</a>.</p>
   </div>
 
   <div class="np-card">
